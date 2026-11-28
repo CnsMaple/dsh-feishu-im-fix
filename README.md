@@ -17,6 +17,14 @@ dsh plugin --profile web add github:CnsMaple/dsh-feishu-im-fix
   workspace, so they never appeared under a workspace in the Web sidebar. This bundle
   attaches the dispatcher session to the workspace whose path matches its `cwd`.
 
+## Two bots
+
+The patch registers two Feishu apps against one shared dispatcher/workspace.
+Set four environment variables:
+`DSH_FEISHU_APP_ID` / `DSH_FEISHU_APP_SECRET` (bot 1) and
+`DSH_FEISHU_APP_ID_2` / `DSH_FEISHU_APP_SECRET_2` (bot 2). Both bots use the
+same shared session and cwd configured in `cordis.patch.yml`.
+
 ## Configuration
 
 The bundle depends on `@deepseek-ai/dsh-im-bundle` and carries the operator patch:

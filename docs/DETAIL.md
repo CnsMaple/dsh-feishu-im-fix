@@ -12,6 +12,12 @@
 **工作区登记**：IM 托管会话不会自动登记到任何工作区，因此在 Web 侧边栏不归到任何工作区下。
 本包在会话出现后，把 dispatcher 会话 attach 到其 cwd 对应的工作区。
 
+## 两个机器人
+
+默认注册两个飞书应用，共用一个会话与工作区。四个凭据走环境变量：
+`DSH_FEISHU_APP_ID` / `DSH_FEISHU_APP_SECRET`（机器人 1）与
+`DSH_FEISHU_APP_ID_2` / `DSH_FEISHU_APP_SECRET_2`（机器人 2）。
+
 ## 安装
 
 ```sh

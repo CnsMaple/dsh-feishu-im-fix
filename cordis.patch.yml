@@ -1,6 +1,9 @@
 # Feishu IM workspace + command compatibility bundle.
 # Depends on @deepseek-ai/dsh-im-bundle for the IM host and Lark adapter.
-# operator patch below configures credentials, admission and dispatcher.
+# Credentials come only from environment variables, never hardcoded here.
+#   Bot 1: DSH_FEISHU_APP_ID / DSH_FEISHU_APP_SECRET
+#   Bot 2: DSH_FEISHU_APP_ID_2 / DSH_FEISHU_APP_SECRET_2
+# Bot ids and cwd are set in this patch; only secrets come from the environment.
 - id: im-feishu
   config:
     appId: !!js process.env.DSH_FEISHU_APP_ID
@@ -14,13 +17,29 @@
       - id: feishu
         bot: lark:cli_aa2ba77067381be3
         writable: true
-        store: all
+        store: addressed
+      - id: feishu-2
+        bot: lark:cli_aa07e9e727391bea
+        writable: true
+        store: addressed
     defaultDispatch:
       agentPreset: standard
       provider: magpie
       model: "workbuddy/hy4flash-free"
       cwd: 'D:\yingdao'
 - insert:
+    - id: im-feishu-2
+      name: '@deepseek-ai/cordis-plugin-im-adapter-lark'
+      inject:
+        - im
+      isolate:
+        http: im
+      config:
+        appId: !!js process.env.DSH_FEISHU_APP_ID_2
+        appSecret: !!js process.env.DSH_FEISHU_APP_SECRET_2
+        platform: feishu
+        cardStreaming: true
+        callbacks: true
     - id: im-fix
       name: 'dsh-feishu-im-fix'
       config: {}
