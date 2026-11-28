@@ -1,0 +1,26 @@
+# Feishu IM workspace + command compatibility bundle.
+# Depends on @deepseek-ai/dsh-im-bundle for the IM host and Lark adapter.
+# operator patch below configures credentials, admission and dispatcher.
+- id: im-feishu
+  config:
+    appId: !!js process.env.DSH_FEISHU_APP_ID
+    appSecret: !!js process.env.DSH_FEISHU_APP_SECRET
+    platform: feishu
+    cardStreaming: true
+    callbacks: true
+- id: im
+  config:
+    sources:
+      - id: feishu
+        bot: lark:cli_aa2ba77067381be3
+        writable: true
+        store: all
+    defaultDispatch:
+      agentPreset: standard
+      provider: magpie
+      model: "workbuddy/hy4flash-free"
+      cwd: 'D:\yingdao'
+- insert:
+    - id: im-fix
+      name: 'dsh-feishu-im-fix'
+      config: {}

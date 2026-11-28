@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "飞书 IM 兼容修复",
+    "description": "修复飞书斜杠命令解析，并把 IM 会话自动登记到对应工作区，使其在 Web 侧边栏正确分组。",
+    "detail": "docs/DETAIL.md"
+  }
+}

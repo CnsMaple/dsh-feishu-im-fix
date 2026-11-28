@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Feishu IM fixes",
+    "description": "Fixes Feishu slash commands and auto-registers the IM session under its workspace in the Web sidebar.",
+    "detail": "docs/DETAIL.md"
+  }
+}
