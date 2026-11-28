@@ -84,7 +84,8 @@ export async function apply(ctx) {
   // 2) Register the dispatcher session with its workspace, now and on new frames.
   const tryAttach = () => { void attachImSession(ctx); };
   ctx.on('satori/receive', tryAttach);
-  ctx.on('im/message', () => { void attachImSession(ctx); });
+  // im/message is a waterfall: never swallow it, always continue the chain.
+  ctx.on('im/message', (event, next) => { void attachImSession(ctx); return next(); });
   const timer = setInterval(tryAttach, RETRY_MS);
   timer.unref?.();
   ctx.effect(() => () => clearInterval(timer));
