@@ -13,6 +13,8 @@ import path from 'node:path';
 
 const TARGET_WORKSPACE = process.env.DSH_IM_WORKSPACE_PATH || '';
 const RETRY_MS = Number(process.env.DSH_IM_ATTACH_RETRY_MS || 10000);
+const IM_CWD = process.env.DSH_IM_CWD || 'D:\\yingdao';
+function recordCwd() { return IM_CWD; }
 
 /** A decorative leading element: a self-mention or blank text run. */
 function isDecoration(child, selfId) {
@@ -84,8 +86,45 @@ export async function apply(ctx) {
   // 2) Register the dispatcher session with its workspace, now and on new frames.
   const tryAttach = () => { void attachImSession(ctx); };
   ctx.on('satori/receive', tryAttach);
-  // im/message is a waterfall: never swallow it, always continue the chain.
-  ctx.on('im/message', (event, next) => { void attachImSession(ctx); return next(); });
+  // Route each bot to its own hosted session (independent context), using the ptc preset.
+  // This listener handles addressed messages so the shared defaultDispatch never sees them.
+  ctx.on('im/message', async (event, next) => {
+    void attachImSession(ctx);
+    const message = event.message;
+    if (message.sender.self || !message.addressed) return next();
+    const im = ctx.im;
+    if (!im || !im.sessions) return next();
+    const botId = event.bot && event.bot.id ? event.bot.id : String(message.chat.bot);
+    const key = 'im:bot:' + botId;
+    const chat = message.chat.key;
+    try {
+      const known = im.sessions.get(key);
+      const bindings = known ? [...known.bindings] : [];
+      const idx = bindings.findIndex(b => b.chat === chat);
+      const binding = { chat, writable: event.source.writable !== false, ...(idx < 0 && bindings.length === 0 ? { home: true } : {}) };
+      if (idx < 0) bindings.push(binding); else bindings[idx] = { ...bindings[idx], writable: binding.writable };
+      const record = await im.sessions.ensure({
+        key,
+        owner: 'dispatcher',
+        composition: {
+          agentPreset: 'ptc',
+          cwd: recordCwd(),
+          provider: 'magpie',
+          model: 'workbuddy/hy4flash-free',
+        },
+        bindings,
+        output: 'none',
+      });
+      const prior = im.sessions.deliveredTo(key, message.key);
+      if (prior !== undefined) return { kind: 'handled', by: 'im-bot-router', sessions: [prior] };
+      const header = `<im-chat key="${chat}" source="${String(message.chat.source || '')}" type="${message.chat.ref?.type || ''}" />`;
+      await event.deliver(record.sessionId, { mode: 'steer', media: true, header });
+      return { kind: 'handled', by: 'im-bot-router', sessions: [record.sessionId] };
+    } catch (error) {
+      ctx.logger.warn('[im-fix] route failed for %s: %s', key, String(error));
+      return next();
+    }
+  });
   const timer = setInterval(tryAttach, RETRY_MS);
   timer.unref?.();
   ctx.effect(() => () => clearInterval(timer));
