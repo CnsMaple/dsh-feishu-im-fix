@@ -76,8 +76,31 @@ async function attachImSession(ctx) {
 }
 
 export const name = 'im-fix';
-export const inject = ['im', 'workspaceRegistry'];
+export const inject = ['im', 'workspaceRegistry', 'storageDomain'];
 
+/** One-time cleanup of the legacy shared dispatcher session (no longer used after per-bot routing). */
+let legacyCleanupDone = false;
+async function cleanupLegacySession(ctx) {
+  if (legacyCleanupDone) return;
+  legacyCleanupDone = true;
+  const facility = ctx.storageDomain;
+  if (!facility) return;
+  const domain = facility.get('im_sessions');
+  if (!domain) return;
+  try {
+    const sessions = domain.table('sessions');
+    const legacy = sessions.get('im:dispatcher');
+    if (!legacy) return;
+    const oldId = legacy.sessionId;
+    const deliveries = domain.table('deliveries');
+    const stale = [...deliveries.entries()].filter(([, v]) => v && v.session === oldId).map(([k]) => k);
+    if (stale.length) await deliveries.deleteMany(stale);
+    await sessions.delete('im:dispatcher');
+    ctx.logger.info('[im-fix] removed legacy shared session %s and %d deliveries', oldId, stale.length);
+  } catch (error) {
+    ctx.logger.warn('[im-fix] legacy session cleanup failed: %s', String(error));
+  }
+}
 export async function apply(ctx) {
   // 1) Flatten Lark's command paragraph before dsh-im stores the frame.
   //    prepend runs this listener before dsh-im's own satori/receive handler.
@@ -129,4 +152,5 @@ export async function apply(ctx) {
   timer.unref?.();
   ctx.effect(() => () => clearInterval(timer));
   tryAttach();
+  void cleanupLegacySession(ctx);
 }
