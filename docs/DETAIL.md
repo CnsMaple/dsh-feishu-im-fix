@@ -18,7 +18,7 @@
 dsh plugin --profile web add github:CnsMaple/dsh-feishu-im-fix
 ```
 
-安装后重启一次 DSH web host 进程。后续发 `/new` 得到的新会话会自动归到对应工作区。
+安装后插件热加载即生效，无需重启：斜杠命令立刻可用，现有 IM 会话会自动归到对应工作区。后续 `/new` 得到的新会话也会自动登记。
 
 ## 卸载
 
